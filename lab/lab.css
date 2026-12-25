@@ -162,7 +162,7 @@ body {
     display: none;
   }
 
-  body:has(.dock:is([data-state="open"],[data-state="slim"])[data-anchor$="left"]:not([data-pos="bottom"])) .tb:not([data-custom-pos="true"]) {
+  body:has(.dock[data-anchor$="left"]:not([data-pos="bottom"])) .tb:not([data-custom-pos="true"]) {
     left: auto;
     right: 16px;
     flex-direction: row-reverse;
@@ -253,7 +253,7 @@ body {
   }
 
   .tb[data-flip="true"] .tb-inner>*,
-  body:has(.dock:is([data-state="open"],[data-state="slim"])[data-anchor$="left"]:not([data-pos="bottom"])) .tb:not([data-custom-pos="true"]) .tb-inner>* {
+  body:has(.dock[data-anchor$="left"]:not([data-pos="bottom"])) .tb:not([data-custom-pos="true"]) .tb-inner>* {
     margin-left: 0;
     margin-right: 6px;
   }
@@ -483,7 +483,7 @@ body {
   }
 
   .tb[data-flip="true"] .time,
-  body:has(.dock:is([data-state="open"],[data-state="slim"])[data-anchor$="left"]:not([data-pos="bottom"])) .tb:not([data-custom-pos="true"]) .time {
+  body:has(.dock[data-anchor$="left"]:not([data-pos="bottom"])) .tb:not([data-custom-pos="true"]) .time {
     padding-left: 0;
     padding-right: 4px;
     border-left: 0;
