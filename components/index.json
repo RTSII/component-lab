@@ -41,7 +41,7 @@
       "controls": {
         "free": 6,
         "mid": 22,
-        "pro": 43
+        "pro": 50
       },
       "thumbnail": null,
       "updated": "2026-10-31"
@@ -79,9 +79,9 @@
       "status": "ready",
       "inherits": "core@1",
       "controls": {
-        "free": 6,
-        "mid": 17,
-        "pro": 27
+        "free": 5,
+        "mid": 14,
+        "pro": 24
       },
       "thumbnail": null,
       "updated": "2026-10-31"
