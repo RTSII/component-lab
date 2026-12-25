@@ -97,6 +97,29 @@
       if (!ok) toast('Copy blocked by the browser; text is in the console.');
     }
 
+    // Fonts the component names, as data URLs, so the working file also looks right outside the lab folder.
+    // Anything that cannot be read is skipped (the CSS falls back to system fonts).
+    async function embeddedFonts(source) {
+      const css = (await fetchText('lab/fonts/fonts.css')) || '';
+      const faces = (css.match(/@font-face\s*\{[^}]*\}/g) || []).filter((f) => {
+        const m = f.match(/font-family:\s*['"]?([^;'"]+)/);
+        return m && source.includes(m[1].trim());
+      });
+      const out = await Promise.all(faces.map(async (f) => {
+        const m = f.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/);
+        if (!m) return '';
+        try {
+          const r = await fetch('lab/fonts/' + m[1]);
+          if (!r.ok) return '';
+          const bytes = new Uint8Array(await r.arrayBuffer());
+          let bin = '';
+          for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+          return f.replace(m[0], 'url(data:font/woff2;base64,' + btoa(bin) + ')');
+        } catch (e) { return ''; }
+      }));
+      return out.filter(Boolean).join('\n');
+    }
+
     async function workingFile() {
       const def = getDef(), vars = getVars(), P = getP(), ui = getUi();
       const offset = getOffset(), playing = getPlaying(), bindStyle = getBindStyle();
@@ -131,7 +154,6 @@
         '<head>',
         '<meta charset="utf-8">',
         '<title>' + esc(def.title) + ' (working file)</title>',
-        '<link rel="stylesheet" href="lab/fonts/fonts.css">',
         '<style>',
         'html, body { margin: 0; height: 100%; background: #07090d; color: #e9edf3; font: 13px/1.4 system-ui, sans-serif; }',
         '.lab-frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }',
@@ -147,6 +169,9 @@
       out.push('<script data-file="component.js">\n' + safe(js).trim() + '\n</script>');
       const tm = def.time || {};
       out.push('<script>\n// Runner: same loop as the lab (cycle / speed / direction, plus the interaction hooks:\n// inst.rate() scales playback for hover pause / slow / fast; time.nudge() lets drag spin it).\n(function () {\n  var P = window.LAB_PARAMS, d = window.LAB_DEF, frame = document.getElementById("labFrame");\n  var T = ' + JSON.stringify({ cycle: tm.cycle || null, speed: tm.speed || null, direction: tm.direction || null }) + ', animated = ' + (!!def.animated) + ', offset = ' + (+wrap(offset).toFixed(4)) + ', playing = ' + (!!def.animated && playing) + ', last = 0;\n  var time = { nudge: function (x) { offset += x; }, get offset() { return offset; }, set offset(v) { offset = v; }, get playing() { return playing; } };\n  var inst = (d && d.mount && d.mount(frame, { params: P, manifest: window.LAB_MANIFEST, time: time })) || {};\n  function tick(t) {\n    var dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;\n    if (inst.render) {\n      if (animated && playing) {\n        var cyc = T.cycle && P[T.cycle] ? P[T.cycle] : 10, spd = T.speed && P[T.speed] !== undefined ? P[T.speed] : 1, dir = T.direction && P[T.direction] !== undefined ? Number(P[T.direction]) || 1 : 1;\n        var k = inst.rate ? Number(inst.rate(P, dt)) : 1; if (!isFinite(k)) k = 1;\n        offset += (dt / Math.max(0.1, cyc)) * spd * dir * k;\n      }\n      inst.render(P, ((offset % 1) + 1) % 1);\n    }\n    requestAnimationFrame(tick);\n  }\n  requestAnimationFrame(tick);\n})();\n</script>');
+      // Last, so the readable code comes first when the file is pasted into a chat.
+      const fonts = await embeddedFonts([markup, js, binds].concat(cssFiles.map((c) => c.text)).join('\n'));
+      if (fonts) out.push('<style data-file="fonts">\n/* Embedded fonts (SIL Open Font License 1.1). Safe to drop when pasting into a chat. */\n' + fonts + '\n</style>');
       out.push('</body>', '</html>', '');
       return out.join('\n');
     }
